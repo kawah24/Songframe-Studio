@@ -1,5 +1,11 @@
 # Changelog
 
+Tags and GitHub releases exist for 24 of the versions below. 1.7.7-1.7.9,
+1.8.0-1.8.4 and 1.10.1-1.14.1 have entries here but no tag: their commits are
+not in this repository's history, because they landed inside a later squashed
+commit. `npm run release` cuts the tag, the zip and the GitHub release from the
+same version string, so the two cannot drift apart again.
+
 ## 1.0.0 — 2026-10-30
 
 First milestone. A standalone song-to-video studio: upload a track, design the

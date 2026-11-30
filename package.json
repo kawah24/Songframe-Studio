@@ -9,6 +9,7 @@
     "smoke": "node tools/smoke.mjs",
     "ui-test": "node tools/ui-test.mjs",
     "shots": "node tools/ui-shots.mjs",
+    "release": "node tools/release.mjs",
     "desktop": "node build.mjs && node tools/pack-desktop.mjs"
   },
   "dependencies": {
