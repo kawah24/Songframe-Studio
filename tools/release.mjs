@@ -24,8 +24,15 @@ const run = (cmd, argv) => execFileSync(cmd, argv, { cwd: root, stdio: 'inherit'
 const capture = (cmd, argv) =>
   execFileSync(cmd, argv, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
-// execFile does not run through a shell, so the .cmd shims need naming here.
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+// Node refuses to spawn a .cmd shim without a shell, and a shell would split the
+// arguments of the git and gh calls, so npm goes through cmd.exe on Windows only.
+const runNpm = (argv) => {
+  if (process.platform === 'win32') {
+    execFileSync('cmd.exe', ['/c', 'npm', ...argv], { cwd: root, stdio: 'inherit' });
+  } else {
+    execFileSync('npm', argv, { cwd: root, stdio: 'inherit' });
+  }
+};
 
 function fail(message) {
   console.error(`\nrelease: ${message}`);
@@ -80,9 +87,9 @@ if (skipTests) {
   step('tests skipped (--skip-tests)');
 } else {
   step('typecheck');
-  run(npm, ['run', 'typecheck']);
+  runNpm(['run', 'typecheck']);
   step('smoke');
-  run(npm, ['run', 'smoke']);
+  runNpm(['run', 'smoke']);
 }
 
 // --- build ---------------------------------------------------------------
