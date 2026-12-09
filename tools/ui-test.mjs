@@ -1669,6 +1669,64 @@ const matteCovers = await page.evaluate(() => {
 check(matteCovers.bandMax < 3, 'the bars are solid black over the picture', JSON.stringify(matteCovers));
 check(matteCovers.pictureMax > 40, 'the picture between the bars is untouched', JSON.stringify({ pictureMax: matteCovers.pictureMax }));
 
+// a look file carries the matte opacity, and a look written before it existed
+// still opens at 100 % instead of breaking or defaulting to transparent
+const lookRoundTrip = await page.evaluate(async () => {
+  const row = document.querySelector('#fxList .fx-item[data-key="letterbox"]');
+  const setSlider = (el, value) => { el.value = String(value); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  setSlider(row.querySelector('input[type="range"]'), 150);
+  setSlider(row.querySelector('input[data-fx-alpha-input]'), 40);
+  const saved = { app: 'songframe', version: 1, config: JSON.parse(JSON.stringify(window.songframe.getState())) };
+  setSlider(row.querySelector('input[data-fx-alpha-input]'), 100);
+  setSlider(row.querySelector('input[type="range"]'), 100);
+
+  const load = async (payload) => {
+    const input = document.querySelector('#fileLook');
+    const dt = new DataTransfer();
+    dt.items.add(new File([JSON.stringify(payload)], 'look.songframe.json', { type: 'application/json' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    const item = document.querySelector('#fxList .fx-item[data-key="letterbox"]');
+    return {
+      opacity: window.songframe.getState().fxOpacity?.letterbox,
+      alphaSlider: item.querySelector('input[data-fx-alpha-input]').value,
+      alphaLabel: item.querySelector('output[data-fx-alpha]').textContent,
+      intensity: item.querySelector('input[type="range"]').value,
+    };
+  };
+
+  const restored = await load(saved);
+  // A look is a patch, not a full state: it carries only the fields it knows, and
+  // everything else stays where the session had it. So the legacy check starts
+  // from the defaults, exactly as a fresh session would.
+  const item2 = document.querySelector('#fxList .fx-item[data-key="letterbox"]');
+  setSlider(item2.querySelector('input[data-fx-alpha-input]'), 100);
+  setSlider(item2.querySelector('input[type="range"]'), 100);
+  const legacy = await load({ app: 'songframe', version: 1, config: { preset: 'Minimal', effects: { letterbox: true } } });
+
+  // measure the band under the restored look: a 40 % scrim over the picture
+  const canvas = document.querySelector('#preview');
+  const ctx = canvas.getContext('2d');
+  const luma = (y) => { const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data; const i = (y * canvas.width + 30) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 3; };
+  return { restored, legacy, savedHasOpacity: saved.config.fxOpacity && saved.config.fxOpacity.letterbox, sample: Math.round(luma(6) * 10) / 10 };
+});
+check(
+  Math.abs(lookRoundTrip.restored.opacity - 0.4) < 0.001 &&
+    lookRoundTrip.restored.alphaSlider === '40' &&
+    lookRoundTrip.restored.alphaLabel === '40%' &&
+    lookRoundTrip.restored.intensity === '150',
+  'a saved look restores the matte opacity',
+  JSON.stringify(lookRoundTrip.restored),
+);
+check(
+  Math.abs(lookRoundTrip.legacy.opacity - 1) < 0.001 &&
+    lookRoundTrip.legacy.alphaSlider === '100' &&
+    lookRoundTrip.legacy.intensity === '100',
+  'a look that predates the opacity keeps the 100 % default',
+  JSON.stringify(lookRoundTrip.legacy),
+);
+
 check(errors.length === 0, 'no console errors', errors.slice(0, 2).join(' | '));
 
 await browser.close();

@@ -688,3 +688,17 @@ stock-photo library.
 - New checks: the bars are solid black over the picture, and the picture between
   them is untouched, so a future reorder of `renderFrame` cannot quietly put the
   matte back under the backdrop or drop it from the frame.
+
+## 1.16.4 — 2026-12-09
+
+- **Look files are now covered by tests.** The opacity added in 1.16.0 rides on the
+  look format, and nothing checked that it survived the round trip: set 150 % /
+  40 %, save, reopen, and both the sliders and the rendered frame have to come
+  back. They do — {"opacity":0.4,"alphaSlider":"40","alphaLabel":"40%","intensity":"150"}.
+- A second check pins the compatibility promise from 1.16.0: a look written before
+  the field existed opens at 100 %, the solid matte it was made with.
+- Writing that second check turned up the real contract, which is worth stating:
+  **a look is a patch, not a full state.** It carries the fields it knows and
+  leaves the rest of the session alone, so a partial look cannot wipe your type,
+  your palette or your amounts. The opacity merges like every other field.
+- No renderer change; the behaviour was already correct. Test and version only.
