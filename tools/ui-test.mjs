@@ -459,9 +459,14 @@ const splitStatus = await page.evaluate(() => {
 });
 check(splitStatus.includes('3 lyric lines'), 'long cues are split into ~8-word lines', splitStatus);
 
-// type is composed above the effect stack, so effects must not move or scale it
+// type is composed above the effect stack, so effects must not move, scale or
+// grade it. Neither a "brightest pixels" box nor a with/without diff can say
+// that: the preset paints near-white bars, so a white glyph vanishes where it
+// sits on one. The title is written in pure green, a colour the palette never
+// produces, and only those pixels are measured.
 const typeUnderFx = await page.evaluate(() => {
   const keys = ['shake', 'glitch', 'vhs', 'cctv', 'scanlines', 'chromatic', 'bloom', 'grain', 'pixelate', 'strobe', 'vignette', 'hue', 'letterbox', 'zoom', 'kaleidoscope', 'leak'];
+  const layer = { id: 'title', text: 'NEON TITLE', x: 50, y: 40, size: 72, color: '#00ff00', font: 'Segoe UI', bold: true, opacity: 1, align: 'center' };
   const box = (withFx) => {
     const effects = {};
     for (const key of keys) effects[key] = false;
@@ -477,7 +482,9 @@ const typeUnderFx = await page.evaluate(() => {
       particles: 0,
       effects,
       amounts: { ...window.songframe.getState().amounts, kaleidoscope: 0.9, zoom: 1, pixelate: 1, hue: 1 },
-      text: [{ id: 'title', text: 'NEON TITLE', x: 50, y: 40, size: 72, color: '#ffffff', font: 'Segoe UI', bold: true, opacity: 1, align: 'center' }],
+      primary: '#ec4899',
+      secondary: '#8b5cf6',
+      text: [layer],
       lyrics: { ...window.songframe.getState().lyrics, enabled: false },
     });
     window.songframe.drawAt(1.5);
@@ -487,10 +494,12 @@ const typeUnderFx = await page.evaluate(() => {
     let minY = 1e9;
     let maxX = -1;
     let maxY = -1;
+    let green = 0;
     for (let y = 0; y < canvas.height; y++) {
       for (let x = 0; x < canvas.width; x++) {
         const i = (y * canvas.width + x) * 4;
-        if (data[i] > 232 && data[i + 1] > 232 && data[i + 2] > 232) {
+        if (data[i + 1] > 200 && data[i] < 120 && data[i + 2] < 120) {
+          green += 1;
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
@@ -498,12 +507,22 @@ const typeUnderFx = await page.evaluate(() => {
         }
       }
     }
-    return [minX, minY, maxX, maxY];
+    return { box: [minX, minY, maxX, maxY], green };
   };
-  return { off: box(false), on: box(true) };
+  const off = box(false);
+  const on = box(true);
+  return { off: off.box, on: on.box, offGreen: off.green, onGreen: on.green };
 });
 const within = (a, b) => a.every((value, index) => Math.abs(value - b[index]) <= 2);
 check(within(typeUnderFx.off, typeUnderFx.on), 'text is not touched by the effect stack', JSON.stringify(typeUnderFx));
+// The glyph core stays pure green whatever happens behind it; the antialiased
+// rim blends with the bars, so the counts differ by a percent and only the
+// presence of thousands of green pixels is a stable assertion.
+check(
+  typeUnderFx.offGreen > 500 && typeUnderFx.onGreen > 500,
+  'the type keeps its colour under the stack',
+  JSON.stringify({ off: typeUnderFx.offGreen, on: typeUnderFx.onGreen }),
+);
 
 // glow is optional and independent for text and lyrics
 const glowProbe = await page.evaluate(() => {

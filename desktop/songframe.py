@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "Songframe Studio"
-APP_VERSION = "1.16.1"
+APP_VERSION = "1.16.2"
 WINDOW_TITLE = f"{APP_NAME} {APP_VERSION}"
 
 VIDEO_TYPES = ("Video file (*.mp4;*.webm)", "All files (*.*)")

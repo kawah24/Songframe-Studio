@@ -651,3 +651,21 @@ stock-photo library.
 - Verified: `npm run typecheck` clean, `npm run smoke` PASS, `npm run ui-test`
   PASS with two new checks (a spectrum pushed into the bar stays lit, while the
   corner of the bar is still black).
+
+## 1.16.2 — 2026-12-09
+
+- **Fixed the flaky "text is not touched by the effect stack" check.** It took
+  the bounding box of every near-white pixel, and the Linear Bars preset paints
+  near-white bars of its own; whether those cleared the 232 threshold depended on
+  the frame, so the same healthy build passed or failed by luck. The title is now
+  drawn in pure green — a colour the palette never produces — and only green
+  pixels are measured, so the preset behind the type cannot pollute the box.
+- Two candidate fixes were measured and rejected first: a brightest-pixel box
+  still catches the bars, and a with/without diff loses glyphs that sit on a
+  white bar. Colour keying is the only one that stayed exact: 408,214,621,241 and
+  2 688-2 691 green pixels across all sixteen effects and the four-effect stack.
+- The check also asserts the green survives, which catches a future regression
+  where grading is applied after the text instead of before it.
+- No renderer change: the type really was never touched by the stack. The bars,
+  the matte order and the opacity control are untouched; only test and version
+  move.
