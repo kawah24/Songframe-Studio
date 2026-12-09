@@ -34,6 +34,8 @@ export type EffectKey =
   | 'strobe'
   | 'vignette'
   | 'hue'
+  | 'mono'
+  | 'sepia'
   | 'letterbox'
   | 'zoom'
   | 'kaleidoscope'

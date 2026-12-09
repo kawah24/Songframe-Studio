@@ -575,3 +575,21 @@ stock-photo library.
 - Verified: `npm run typecheck` clean, `npm run ui-test` PASS. The checks now use a
   real SRT-shaped cue (0-2 s) and confirm the line survives to 4 s, is gone by 6 s,
   and that 0 still holds it until the next cue.
+
+## 1.15.0 — 2026-12-09
+
+- **Monochrome and Sepia.** Two colour grades join the effect stack, each with
+  its own intensity: `grayscale()` for full black-and-white, `sepia()` for a
+  warm brown tone. Both sit at the head of the stack, so scanlines, grain,
+  vignette and letterbox composite on the graded picture rather than tinting
+  it afterwards. A look saved before this release reads both as off.
+- **Fixed: the FX list jumped under the pointer.** The hint line was opened
+  with `display: block` on hover, which grew the row by a line; every row
+  below slid down, the pointer ended up over the next row, and the list
+  oscillated as the mouse moved down it — a stray click could land on the
+  wrong switch. Rows now keep a fixed height: the hint shares the head line,
+  right-aligned and ellipsised, and fades in without taking new space. It also
+  shows on keyboard focus.
+- Verified: `npm run typecheck` clean, `npm run smoke` PASS, `npm run ui-test`
+  PASS with three new checks (monochrome drains the colour, sepia warms the
+  frame, hovering an effect does not move the list).

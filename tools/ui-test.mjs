@@ -1350,6 +1350,65 @@ check(lyricHold.tail > 50, 'a long cue is not cut short by the hold', JSON.strin
 check(lyricHold.gone < lyricHold.early * 0.6, 'the hold clears the line after the gap', JSON.stringify(lyricHold));
 check(lyricHold.legacy > 50, 'hold 0 keeps the old until-the-next-line rule', JSON.stringify(lyricHold));
 
+// colour grading: monochrome has to strip the colour out, sepia has to warm it
+const graded = await page.evaluate(() => {
+  const canvas = document.querySelector('#preview');
+  const ctx = canvas.getContext('2d');
+  const allOff = {
+    shake: false, glitch: false, vhs: false, cctv: false, scanlines: false,
+    chromatic: false, bloom: false, grain: false, pixelate: false, strobe: false,
+    vignette: false, hue: false, letterbox: false, zoom: false, kaleidoscope: false,
+    leak: false, mono: false, sepia: false,
+  };
+  const sample = (extra) => {
+    window.songframe.setConfig({
+      preset: 'Minimal',
+      bg: 'generated',
+      primary: '#ec4899',
+      secondary: '#8b5cf6',
+      particles: 0,
+      dim: 0,
+      lyrics: { ...window.songframe.getState().lyrics, enabled: false },
+      effects: { ...allOff, ...extra },
+    });
+    window.songframe.drawAt(1.2);
+    const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let r = 0; let g = 0; let b = 0; let spread = 0; let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      r += d[i]; g += d[i + 1]; b += d[i + 2];
+      spread += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+      n += 1;
+    }
+    return { r: r / n, g: g / n, b: b / n, spread: spread / n };
+  };
+  return { off: sample({}), mono: sample({ mono: true }), sepia: sample({ sepia: true }) };
+});
+const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+check(graded.mono.spread < graded.off.spread * 0.2, 'monochrome drains the colour', JSON.stringify({ off: round(graded.off), mono: round(graded.mono) }));
+check(graded.sepia.r > graded.sepia.b * 1.2 && graded.sepia.r > graded.sepia.g, 'sepia warms the frame', JSON.stringify(round(graded.sepia)));
+
+// the effect list must not move under the pointer
+await page.click('.tab[data-tab="fx"]');
+await page.waitForTimeout(150);
+const hoverShift = await (async () => {
+  const rows = () => page.evaluate(() => [...document.querySelectorAll('#fxList .fx-item')].map((el) => el.offsetTop));
+  const first = page.locator('#fxList .fx-item').nth(1);
+  await first.scrollIntoViewIfNeeded();
+  const before = await rows();
+  const box = await first.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.3);
+  await page.waitForTimeout(300);
+  const during = await rows();
+  const hintOpacity = await page.evaluate(
+    () => getComputedStyle(document.querySelectorAll('#fxList .fx-item')[1].querySelector('.fx-hint')).opacity,
+  );
+  const moved = before.findIndex((top, i) => top !== during[i]);
+  await page.mouse.move(4, 4);
+  return { before, during, hintOpacity: Number(hintOpacity), moved };
+})();
+check(hoverShift.moved === -1, 'hovering an effect does not move the list', `first moved row: ${hoverShift.moved}`);
+check(hoverShift.hintOpacity > 0.9, 'the hovered effect shows its hint', String(hoverShift.hintOpacity));
+
 check(errors.length === 0, 'no console errors', errors.slice(0, 2).join(' | '));
 
 await browser.close();

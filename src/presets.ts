@@ -37,6 +37,8 @@ export const EFFECTS: { key: EffectKey; label: string; hint: string }[] = [
   { key: 'cctv', label: 'CCTV', hint: 'Security-camera tint, vignette and REC stamp' },
   { key: 'scanlines', label: 'Scanlines', hint: 'CRT line pattern' },
   { key: 'chromatic', label: 'Chromatic', hint: 'Red/blue separation' },
+  { key: 'mono', label: 'Monochrome', hint: 'Full black-and-white' },
+  { key: 'sepia', label: 'Sepia', hint: 'Warm vintage brown tone' },
   { key: 'bloom', label: 'Bloom', hint: 'Soft glow over highlights' },
   { key: 'grain', label: 'Film grain', hint: 'Animated photographic noise' },
   { key: 'pixelate', label: 'Pixelate', hint: 'Chunky low-resolution mosaic' },
@@ -76,6 +78,8 @@ const effectDefaults: Record<EffectKey, boolean> = {
   zoom: false,
   kaleidoscope: false,
   leak: false,
+  mono: false,
+  sepia: false,
 };
 
 const amountDefaults: Record<EffectKey, number> = {
@@ -95,6 +99,8 @@ const amountDefaults: Record<EffectKey, number> = {
   vignette: 0.5,
   hue: 0.5,
   letterbox: 0.5,
+  mono: 1,
+  sepia: 1,
 };
 
 export const defaultConfig = (): Config => ({

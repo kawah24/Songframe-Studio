@@ -938,6 +938,20 @@ function applyEffects(
   const rnd = mulberry32(seed * 2654435761);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
+  // Colour grading heads the stack: scanlines, grain, vignette and letterbox
+  // composite on the graded picture instead of tinting it after the fact.
+  if (effects.mono) {
+    ctx.filter = `grayscale(${amounts.mono.toFixed(3)})`;
+    ctx.drawImage(ctx.canvas, 0, 0);
+    ctx.filter = 'none';
+  }
+
+  if (effects.sepia) {
+    ctx.filter = `sepia(${amounts.sepia.toFixed(3)})`;
+    ctx.drawImage(ctx.canvas, 0, 0);
+    ctx.filter = 'none';
+  }
+
   if (effects.pixelate) {
     const size = Math.max(4, Math.round(14 * amounts.pixelate));
     const small = document.createElement('canvas');

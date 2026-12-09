@@ -922,21 +922,41 @@ select option:checked {
   gap: 10px;
 }
 
+.fx-head > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .fx-head .fx-name {
   font-size: 12.5px;
   color: #d6d6e0;
-  flex: 1;
+  flex: none;
 }
 
+/* The hint shares the head line instead of opening a second one. Revealing it
+   used to grow the row, so every row below slid down under the pointer, the
+   hover landed on the next row and the list oscillated. It now keeps its slot
+   at all times and only fades, so hovering cannot move anything. */
 .fx-head .fx-hint {
+  flex: 1;
+  min-width: 0;
   font-size: 10.5px;
   color: var(--faint);
-  display: none;
-  margin-top: 2px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
 }
 
-.fx-item:hover .fx-hint {
-  display: block;
+.fx-item:hover .fx-hint,
+.fx-item:focus-within .fx-hint {
+  opacity: 1;
 }
 
 .switch {

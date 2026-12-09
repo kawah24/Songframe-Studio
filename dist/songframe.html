@@ -930,21 +930,41 @@ select option:checked {
   gap: 10px;
 }
 
+.fx-head > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .fx-head .fx-name {
   font-size: 12.5px;
   color: #d6d6e0;
-  flex: 1;
+  flex: none;
 }
 
+/* The hint shares the head line instead of opening a second one. Revealing it
+   used to grow the row, so every row below slid down under the pointer, the
+   hover landed on the next row and the list oscillated. It now keeps its slot
+   at all times and only fades, so hovering cannot move anything. */
 .fx-head .fx-hint {
+  flex: 1;
+  min-width: 0;
   font-size: 10.5px;
   color: var(--faint);
-  display: none;
-  margin-top: 2px;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
 }
 
-.fx-item:hover .fx-hint {
-  display: block;
+.fx-item:hover .fx-hint,
+.fx-item:focus-within .fx-hint {
+  opacity: 1;
 }
 
 .switch {
@@ -2809,6 +2829,8 @@ body.is-modal {
     { key: "cctv", label: "CCTV", hint: "Security-camera tint, vignette and REC stamp" },
     { key: "scanlines", label: "Scanlines", hint: "CRT line pattern" },
     { key: "chromatic", label: "Chromatic", hint: "Red/blue separation" },
+    { key: "mono", label: "Monochrome", hint: "Full black-and-white" },
+    { key: "sepia", label: "Sepia", hint: "Warm vintage brown tone" },
     { key: "bloom", label: "Bloom", hint: "Soft glow over highlights" },
     { key: "grain", label: "Film grain", hint: "Animated photographic noise" },
     { key: "pixelate", label: "Pixelate", hint: "Chunky low-resolution mosaic" },
@@ -2844,7 +2866,9 @@ body.is-modal {
     letterbox: false,
     zoom: false,
     kaleidoscope: false,
-    leak: false
+    leak: false,
+    mono: false,
+    sepia: false
   };
   var amountDefaults = {
     shake: 0.25,
@@ -2862,7 +2886,9 @@ body.is-modal {
     strobe: 0.5,
     vignette: 0.5,
     hue: 0.5,
-    letterbox: 0.5
+    letterbox: 0.5,
+    mono: 1,
+    sepia: 1
   };
   var defaultConfig = () => ({
     preset: "NCS Circle",
@@ -6547,6 +6573,16 @@ If you want to offset all timestamps of a track such that the first one is zero,
     const seed = Math.floor(frame.t * 60);
     const rnd = mulberry32(seed * 2654435761);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (effects.mono) {
+      ctx.filter = `grayscale(${amounts.mono.toFixed(3)})`;
+      ctx.drawImage(ctx.canvas, 0, 0);
+      ctx.filter = "none";
+    }
+    if (effects.sepia) {
+      ctx.filter = `sepia(${amounts.sepia.toFixed(3)})`;
+      ctx.drawImage(ctx.canvas, 0, 0);
+      ctx.filter = "none";
+    }
     if (effects.pixelate) {
       const size = Math.max(4, Math.round(14 * amounts.pixelate));
       const small = document.createElement("canvas");
