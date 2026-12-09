@@ -999,7 +999,9 @@ select option:checked {
 }
 
 .fx-item.is-on .fx-amount {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 /* ---------- panel footer ---------- */

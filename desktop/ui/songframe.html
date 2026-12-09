@@ -1007,7 +1007,9 @@ select option:checked {
 }
 
 .fx-item.is-on .fx-amount {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 /* ---------- panel footer ---------- */
@@ -2837,7 +2839,7 @@ body.is-modal {
     { key: "strobe", label: "Strobe", hint: "White flash on kicks" },
     { key: "vignette", label: "Vignette", hint: "Darkened corners" },
     { key: "hue", label: "Hue shift", hint: "Rotating colour wheel" },
-    { key: "letterbox", label: "Letterbox", hint: "Cinematic black bars", max: 150 },
+    { key: "letterbox", label: "Letterbox", hint: "Cinematic black bars", max: 150, opacity: true },
     { key: "zoom", label: "Kick zoom", hint: "Frame punches in on bass hits" },
     { key: "kaleidoscope", label: "Kaleidoscope", hint: "Mirrored symmetry" },
     { key: "leak", label: "Light leak", hint: "Warm flare washed across the frame" }
@@ -2925,6 +2927,7 @@ body.is-modal {
     particles: 50,
     effects: { ...effectDefaults },
     amounts: { ...amountDefaults },
+    fxOpacity: { letterbox: 1 },
     text: [
       { id: "title", text: "Untitled", x: 50, y: 73, size: 64, color: "#ffffff", font: "Segoe UI", bold: true, opacity: 1, align: "center" },
       { id: "subtitle", text: "Songframe Studio", x: 50, y: 79, size: 28, color: "#a1a1aa", font: "Segoe UI", bold: false, opacity: 1, align: "center" }
@@ -6763,9 +6766,12 @@ If you want to offset all timestamps of a track such that the first one is zero,
     }
     if (effects.letterbox) {
       const bar = height * Math.min(0.11 * amounts.letterbox, 0.45);
-      ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, width, bar);
-      ctx.fillRect(0, height - bar, width, bar);
+      const alpha = Math.max(0, Math.min(1, config.fxOpacity?.letterbox ?? 1));
+      if (alpha > 4e-3) {
+        ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, width, bar);
+        ctx.fillRect(0, height - bar, width, bar);
+      }
     }
     ctx.setTransform(k, 0, 0, k, width / 2, height / 2);
   }
@@ -7908,6 +7914,12 @@ If you want to offset all timestamps of a track such that the first one is zero,
       item.dataset.key = effect.key;
       const enabled = config.effects[effect.key];
       if (enabled) item.classList.add("is-on");
+      const alphaValue = Math.round((config.fxOpacity?.[effect.key] ?? 1) * 100);
+      const alphaField = effect.opacity ? `
+        <div class="field">
+          <div class="field-top"><label>Opacity</label><output data-fx-alpha>${alphaValue}%</output></div>
+          <input type="range" min="0" max="100" step="1" data-fx-alpha-input value="${alphaValue}" />
+        </div>` : "";
       item.innerHTML = `
       <div class="fx-head">
         <div>
@@ -7920,7 +7932,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
         <div class="field">
           <div class="field-top"><label>Intensity</label><output>${Math.round(config.amounts[effect.key] * 100)}%</output></div>
           <input type="range" min="0" max="${effect.max ?? 100}" step="1" value="${Math.round(config.amounts[effect.key] * 100)}" />
-        </div>
+        </div>${alphaField}
       </div>`;
       const toggle = $(".switch", item);
       toggle.addEventListener("click", () => {
@@ -7938,6 +7950,16 @@ If you want to offset all timestamps of a track such that the first one is zero,
         output.textContent = `${range.value}%`;
         handlers.amount(effect.key, Number(range.value) / 100);
       });
+      const alphaInput = item.querySelector("input[data-fx-alpha-input]");
+      if (alphaInput) {
+        const alphaOut = item.querySelector("output[data-fx-alpha]");
+        paintRange(alphaInput);
+        alphaInput.addEventListener("input", () => {
+          paintRange(alphaInput);
+          if (alphaOut) alphaOut.textContent = `${alphaInput.value}%`;
+          handlers.opacity(effect.key, Number(alphaInput.value) / 100);
+        });
+      }
       host.appendChild(item);
     }
   }
@@ -9135,6 +9157,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
         ...incoming,
         effects: { ...state.config.effects, ...incoming.effects ?? {} },
         amounts: { ...state.config.amounts, ...incoming.amounts ?? {} },
+        fxOpacity: { ...state.config.fxOpacity, ...incoming.fxOpacity ?? {} },
         lyrics: { ...state.config.lyrics, ...incoming.lyrics ?? {} },
         text: Array.isArray(incoming.text) && incoming.text.length > 0 ? incoming.text : state.config.text
       };
@@ -9157,6 +9180,10 @@ If you want to offset all timestamps of a track such that the first one is zero,
       },
       amount: (key, value) => {
         state.config.amounts[key] = value;
+        state.version += 1;
+      },
+      opacity: (key, value) => {
+        state.config.fxOpacity = { ...state.config.fxOpacity, [key]: value };
         state.version += 1;
       }
     });

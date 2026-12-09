@@ -161,6 +161,7 @@ export function syncSwatches(primary: string): void {
 export function buildFxList(config: Config, handlers: {
   toggle: (key: EffectKey, on: boolean) => void;
   amount: (key: EffectKey, value: number) => void;
+  opacity: (key: EffectKey, value: number) => void;
 }): void {
   const host = $('#fxList');
   host.innerHTML = '';
@@ -170,6 +171,14 @@ export function buildFxList(config: Config, handlers: {
     item.dataset.key = effect.key;
     const enabled = config.effects[effect.key];
     if (enabled) item.classList.add('is-on');
+    const alphaValue = Math.round((config.fxOpacity?.[effect.key] ?? 1) * 100);
+    const alphaField = effect.opacity
+      ? `
+        <div class="field">
+          <div class="field-top"><label>Opacity</label><output data-fx-alpha>${alphaValue}%</output></div>
+          <input type="range" min="0" max="100" step="1" data-fx-alpha-input value="${alphaValue}" />
+        </div>`
+      : '';
     item.innerHTML = `
       <div class="fx-head">
         <div>
@@ -182,7 +191,7 @@ export function buildFxList(config: Config, handlers: {
         <div class="field">
           <div class="field-top"><label>Intensity</label><output>${Math.round(config.amounts[effect.key] * 100)}%</output></div>
           <input type="range" min="0" max="${effect.max ?? 100}" step="1" value="${Math.round(config.amounts[effect.key] * 100)}" />
-        </div>
+        </div>${alphaField}
       </div>`;
 
     const toggle = $<HTMLButtonElement>('.switch', item);
@@ -202,6 +211,17 @@ export function buildFxList(config: Config, handlers: {
       output.textContent = `${range.value}%`;
       handlers.amount(effect.key, Number(range.value) / 100);
     });
+
+    const alphaInput = item.querySelector<HTMLInputElement>('input[data-fx-alpha-input]');
+    if (alphaInput) {
+      const alphaOut = item.querySelector<HTMLOutputElement>('output[data-fx-alpha]');
+      paintRange(alphaInput);
+      alphaInput.addEventListener('input', () => {
+        paintRange(alphaInput);
+        if (alphaOut) alphaOut.textContent = `${alphaInput.value}%`;
+        handlers.opacity(effect.key, Number(alphaInput.value) / 100);
+      });
+    }
 
     host.appendChild(item);
   }

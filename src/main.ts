@@ -1195,6 +1195,7 @@ async function loadLook(file: File): Promise<void> {
       ...incoming,
       effects: { ...state.config.effects, ...(incoming.effects ?? {}) },
       amounts: { ...state.config.amounts, ...(incoming.amounts ?? {}) },
+      fxOpacity: { ...state.config.fxOpacity, ...(incoming.fxOpacity ?? {}) },
       lyrics: { ...state.config.lyrics, ...(incoming.lyrics ?? {}) },
       text: Array.isArray(incoming.text) && incoming.text.length > 0 ? incoming.text : state.config.text,
     };
@@ -1218,6 +1219,10 @@ function rebuildFx(): void {
     },
     amount: (key: EffectKey, value: number) => {
       state.config.amounts[key] = value;
+      state.version += 1;
+    },
+    opacity: (key: EffectKey, value: number) => {
+      state.config.fxOpacity = { ...state.config.fxOpacity, [key]: value };
       state.version += 1;
     },
   });

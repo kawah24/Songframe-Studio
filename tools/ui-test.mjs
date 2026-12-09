@@ -1507,6 +1507,60 @@ check(letterbox.max === 150, 'letterbox reaches 150 percent', JSON.stringify(let
 check(letterbox.over > letterbox.full * 1.35, 'the extra range makes the bars thicker', JSON.stringify({ full: letterbox.full, over: letterbox.over }));
 check(Math.abs(letterbox.wired - 1.5) < 0.001 && letterbox.label === '150%', 'the slider drag reaches the config', JSON.stringify({ wired: letterbox.wired, label: letterbox.label }));
 
+// letterbox opacity turns the bars into a scrim
+const boxAlpha = await page.evaluate(() => {
+  const canvas = document.querySelector('#preview');
+  const ctx = canvas.getContext('2d');
+  const allOff = {
+    shake: false, glitch: false, vhs: false, cctv: false, scanlines: false,
+    chromatic: false, bloom: false, grain: false, pixelate: false, strobe: false,
+    vignette: false, hue: false, letterbox: false, zoom: false, kaleidoscope: false,
+    leak: false, mono: false, sepia: false,
+  };
+  const draw = (alpha) => {
+    window.songframe.setConfig({
+      preset: 'Minimal',
+      bg: 'generated',
+      particles: 0,
+      dim: 0,
+      primary: '#ffffff',
+      secondary: '#ffffff',
+      text: [],
+      lyrics: { ...window.songframe.getState().lyrics, enabled: false },
+      effects: { ...allOff, letterbox: true },
+      amounts: { ...window.songframe.getState().amounts, letterbox: 1 },
+      fxOpacity: { letterbox: alpha },
+    });
+    window.songframe.drawAt(1.2);
+    const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const x = Math.floor(canvas.width * 0.5);
+    const luma = (y) => { const i = (y * canvas.width + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 3; };
+    return { top: luma(4), mid: luma(Math.floor(canvas.height * 0.5)) };
+  };
+  const clear = draw(0);
+  const half = draw(0.5);
+  const solid = draw(1);
+  const slider = document.querySelector('#fxList .fx-item[data-key="letterbox"] input[data-fx-alpha-input]');
+  const other = document.querySelector('#fxList .fx-item[data-key="vignette"] input[data-fx-alpha-input]');
+  slider.value = '40';
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+  const label = document.querySelector('#fxList .fx-item[data-key="letterbox"] output[data-fx-alpha]').textContent;
+  return {
+    clear: Math.round(clear.top * 10) / 10,
+    half: Math.round(half.top * 10) / 10,
+    solid: Math.round(solid.top * 10) / 10,
+    midShift: Math.round(Math.abs(solid.mid - clear.mid) * 10) / 10,
+    hasSlider: Boolean(slider),
+    otherHasSlider: Boolean(other),
+    wired: window.songframe.getState().fxOpacity.letterbox,
+    label,
+  };
+});
+check(boxAlpha.hasSlider && !boxAlpha.otherHasSlider, 'only letterbox carries an opacity slider', JSON.stringify({ letterbox: boxAlpha.hasSlider, vignette: boxAlpha.otherHasSlider }));
+check(boxAlpha.solid < 3 && boxAlpha.half > boxAlpha.clear * 0.3 && boxAlpha.half < boxAlpha.clear * 0.7, 'letterbox opacity fades the bars', JSON.stringify(boxAlpha));
+check(Math.abs(boxAlpha.wired - 0.4) < 0.001 && boxAlpha.label === '40%', 'the opacity slider reaches the config', JSON.stringify({ wired: boxAlpha.wired, label: boxAlpha.label }));
+check(boxAlpha.midShift < 3, 'the bars stay off the middle of the frame', String(boxAlpha.midShift));
+
 check(errors.length === 0, 'no console errors', errors.slice(0, 2).join(' | '));
 
 await browser.close();

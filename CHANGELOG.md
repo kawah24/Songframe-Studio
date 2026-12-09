@@ -620,3 +620,19 @@ stock-photo library.
   hand-edited look file carries can black the picture out completely.
 - Looks saved at 100 % are unaffected; the wider ceiling only changes what the
   slider can reach.
+
+## 1.16.0 — 2026-12-09
+
+- **Letterbox gains an opacity slider.** The bars were always solid black. A
+  second control, 0-100 %, now sets their alpha: at 100 % it is the hard matte
+  it always was, at 40 % the picture reads through and the frame gets a scrim
+  instead of a crop.
+- The value lives in a new per-effect `fxOpacity` map, is written into look
+  files and merges with a saved look. A look saved before this release reads
+  100 % and renders exactly as it did.
+- Only Letterbox is flagged `opacity`, so it is the only row with the extra
+  slider; the flag is on the effect catalogue, not hard-coded in the panel.
+- Verified: `npm run typecheck` clean, `npm run smoke` PASS, `npm run ui-test`
+  PASS with four new checks. Measured on the renderer: the top bar reads luma
+  36 with opacity 0 %, 17.7 at 50 % and 0 at 100 %, while the middle of the
+  frame does not move.

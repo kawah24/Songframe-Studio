@@ -1160,9 +1160,13 @@ function applyEffects(
     // 11 % per bar at 100 %, so 150 % is 16.5 %. The cap keeps at least half
     // the picture visible whatever a hand-edited look file asks for.
     const bar = height * Math.min(0.11 * amounts.letterbox, 0.45);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, width, bar);
-    ctx.fillRect(0, height - bar, width, bar);
+    const alpha = Math.max(0, Math.min(1, config.fxOpacity?.letterbox ?? 1));
+    if (alpha > 0.004) {
+      // Opacity turns the bars into a scrim: the picture reads through them.
+      ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, width, bar);
+      ctx.fillRect(0, height - bar, width, bar);
+    }
   }
 
   // Effects are applied in device pixels; restore design space for the caller.

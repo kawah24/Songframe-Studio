@@ -142,6 +142,8 @@ export interface Config {
   particles: number;
   effects: Record<EffectKey, boolean>;
   amounts: Record<EffectKey, number>;
+  /** 0..1 layer alpha per effect; only the effects flagged `opacity` read it. */
+  fxOpacity: Partial<Record<EffectKey, number>>;
   text: TextLayer[];
   lyrics: LyricsConfig;
 }
