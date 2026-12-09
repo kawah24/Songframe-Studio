@@ -30,7 +30,7 @@ export const PRESETS: { id: PresetId; label: string; hint: string }[] = [
   { id: 'Halo', label: 'Halo', hint: 'Rainbow spectrum ring in perspective' },
 ];
 
-export const EFFECTS: { key: EffectKey; label: string; hint: string }[] = [
+export const EFFECTS: { key: EffectKey; label: string; hint: string; max?: number }[] = [
   { key: 'shake', label: 'Shake', hint: 'Camera jolt on bass hits' },
   { key: 'glitch', label: 'Glitch', hint: 'Random slice tears and colour flash' },
   { key: 'vhs', label: 'VHS', hint: 'Tape wobble, colour bleed and scan noise' },
@@ -45,7 +45,7 @@ export const EFFECTS: { key: EffectKey; label: string; hint: string }[] = [
   { key: 'strobe', label: 'Strobe', hint: 'White flash on kicks' },
   { key: 'vignette', label: 'Vignette', hint: 'Darkened corners' },
   { key: 'hue', label: 'Hue shift', hint: 'Rotating colour wheel' },
-  { key: 'letterbox', label: 'Letterbox', hint: 'Cinematic black bars' },
+  { key: 'letterbox', label: 'Letterbox', hint: 'Cinematic black bars', max: 150 },
   { key: 'zoom', label: 'Kick zoom', hint: 'Frame punches in on bass hits' },
   { key: 'kaleidoscope', label: 'Kaleidoscope', hint: 'Mirrored symmetry' },
   { key: 'leak', label: 'Light leak', hint: 'Warm flare washed across the frame' },

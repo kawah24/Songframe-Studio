@@ -2837,7 +2837,7 @@ body.is-modal {
     { key: "strobe", label: "Strobe", hint: "White flash on kicks" },
     { key: "vignette", label: "Vignette", hint: "Darkened corners" },
     { key: "hue", label: "Hue shift", hint: "Rotating colour wheel" },
-    { key: "letterbox", label: "Letterbox", hint: "Cinematic black bars" },
+    { key: "letterbox", label: "Letterbox", hint: "Cinematic black bars", max: 150 },
     { key: "zoom", label: "Kick zoom", hint: "Frame punches in on bass hits" },
     { key: "kaleidoscope", label: "Kaleidoscope", hint: "Mirrored symmetry" },
     { key: "leak", label: "Light leak", hint: "Warm flare washed across the frame" }
@@ -6762,7 +6762,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       }
     }
     if (effects.letterbox) {
-      const bar = height * 0.11 * amounts.letterbox;
+      const bar = height * Math.min(0.11 * amounts.letterbox, 0.45);
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, width, bar);
       ctx.fillRect(0, height - bar, width, bar);
@@ -7919,7 +7919,7 @@ If you want to offset all timestamps of a track such that the first one is zero,
       <div class="fx-amount">
         <div class="field">
           <div class="field-top"><label>Intensity</label><output>${Math.round(config.amounts[effect.key] * 100)}%</output></div>
-          <input type="range" min="0" max="100" step="1" value="${Math.round(config.amounts[effect.key] * 100)}" />
+          <input type="range" min="0" max="${effect.max ?? 100}" step="1" value="${Math.round(config.amounts[effect.key] * 100)}" />
         </div>
       </div>`;
       const toggle = $(".switch", item);

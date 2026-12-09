@@ -609,3 +609,14 @@ stock-photo library.
 - Verified: `npm run typecheck` clean, `npm run smoke` PASS, `npm run ui-test`
   PASS with two new checks (a grade leaves the centre image in colour at
   67.6 % against 73.7 % ungraded, while the backdrop it grades drops to 0 %).
+
+## 1.15.2 — 2026-12-09
+
+- **Letterbox reaches 150 %.** The intensity slider was fixed at 0-100 for every
+  effect. It now takes a per-effect ceiling, and Letterbox uses 150: at 100 %
+  the bars are 11 % of the height each, at 150 % they are 16.5 %, which reads as
+  a scope look rather than a thin matte. Every other effect keeps its 100 % cap.
+- Bars stay linear and are capped at 45 % of the height each, so no value a
+  hand-edited look file carries can black the picture out completely.
+- Looks saved at 100 % are unaffected; the wider ceiling only changes what the
+  slider can reach.

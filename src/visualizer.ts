@@ -1157,7 +1157,9 @@ function applyEffects(
   }
 
   if (effects.letterbox) {
-    const bar = height * 0.11 * amounts.letterbox;
+    // 11 % per bar at 100 %, so 150 % is 16.5 %. The cap keeps at least half
+    // the picture visible whatever a hand-edited look file asks for.
+    const bar = height * Math.min(0.11 * amounts.letterbox, 0.45);
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, width, bar);
     ctx.fillRect(0, height - bar, width, bar);

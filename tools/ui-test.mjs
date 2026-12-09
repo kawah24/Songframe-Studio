@@ -1454,6 +1454,59 @@ check(artGrade.mono.art > artGrade.off.art * 0.7, 'a grade leaves the centre ima
 check(artGrade.mono.backdrop < artGrade.off.backdrop * 0.25, 'the same grade still greys the picture behind it',
   `backdrop ${pct(artGrade.off.backdrop)}% -> ${pct(artGrade.mono.backdrop)}%`);
 
+// letterbox can be pushed past 100 % for a scope look
+const letterbox = await page.evaluate(() => {
+  const canvas = document.querySelector('#preview');
+  const ctx = canvas.getContext('2d');
+  const allOff = {
+    shake: false, glitch: false, vhs: false, cctv: false, scanlines: false,
+    chromatic: false, bloom: false, grain: false, pixelate: false, strobe: false,
+    vignette: false, hue: false, letterbox: false, zoom: false, kaleidoscope: false,
+    leak: false, mono: false, sepia: false,
+  };
+  const draw = (amount) => {
+    window.songframe.setConfig({
+      preset: 'Minimal',
+      bg: 'generated',
+      particles: 0,
+      dim: 0,
+      primary: '#ffffff',
+      secondary: '#ffffff',
+      text: [],
+      lyrics: { ...window.songframe.getState().lyrics, enabled: false },
+      effects: { ...allOff, letterbox: amount !== null },
+      amounts: { ...window.songframe.getState().amounts, letterbox: amount ?? 0.5 },
+    });
+    window.songframe.drawAt(1.2);
+    const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const x = Math.floor(canvas.width * 0.5);
+    const row = (y) => { const i = (y * canvas.width + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 3; };
+    const rows = [];
+    for (let y = 0; y < canvas.height; y += 1) rows.push(row(y));
+    return rows;
+  };
+  const clear = draw(null);
+  const height = clear.length;
+  // Rows the bars turned black that were not black in the bare frame.
+  const barHeight = (rows) => {
+    let n = 0;
+    for (let y = 0; y < height; y += 1) {
+      if (rows[y] < 12 && clear[y] >= 12) n += 1; else break;
+    }
+    return n;
+  };
+  const full = barHeight(draw(1));
+  const over = barHeight(draw(1.5));
+  const slider = document.querySelector('#fxList .fx-item[data-key="letterbox"] input[type="range"]');
+  slider.value = '150';
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
+  const label = document.querySelector('#fxList .fx-item[data-key="letterbox"] output').textContent;
+  return { max: Number(slider.max), full, over, wired: window.songframe.getState().amounts.letterbox, label, height };
+});
+check(letterbox.max === 150, 'letterbox reaches 150 percent', JSON.stringify(letterbox));
+check(letterbox.over > letterbox.full * 1.35, 'the extra range makes the bars thicker', JSON.stringify({ full: letterbox.full, over: letterbox.over }));
+check(Math.abs(letterbox.wired - 1.5) < 0.001 && letterbox.label === '150%', 'the slider drag reaches the config', JSON.stringify({ wired: letterbox.wired, label: letterbox.label }));
+
 check(errors.length === 0, 'no console errors', errors.slice(0, 2).join(' | '));
 
 await browser.close();

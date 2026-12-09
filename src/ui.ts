@@ -181,7 +181,7 @@ export function buildFxList(config: Config, handlers: {
       <div class="fx-amount">
         <div class="field">
           <div class="field-top"><label>Intensity</label><output>${Math.round(config.amounts[effect.key] * 100)}%</output></div>
-          <input type="range" min="0" max="100" step="1" value="${Math.round(config.amounts[effect.key] * 100)}" />
+          <input type="range" min="0" max="${effect.max ?? 100}" step="1" value="${Math.round(config.amounts[effect.key] * 100)}" />
         </div>
       </div>`;
 
