@@ -1409,6 +1409,51 @@ const hoverShift = await (async () => {
 check(hoverShift.moved === -1, 'hovering an effect does not move the list', `first moved row: ${hoverShift.moved}`);
 check(hoverShift.hintOpacity > 0.9, 'the hovered effect shows its hint', String(hoverShift.hintOpacity));
 
+// the centre image is the artwork the user chose: a grade belongs to the picture
+const artGrade = await page.evaluate(() => {
+  const canvas = document.querySelector('#preview');
+  const ctx = canvas.getContext('2d');
+  const allOff = {
+    shake: false, glitch: false, vhs: false, cctv: false, scanlines: false,
+    chromatic: false, bloom: false, grain: false, pixelate: false, strobe: false,
+    vignette: false, hue: false, letterbox: false, zoom: false, kaleidoscope: false,
+    leak: false, mono: false, sepia: false,
+  };
+  const region = (x0, y0, x1, y1) => {
+    const w = canvas.width; const h = canvas.height;
+    return ctx.getImageData(Math.floor(w * x0), Math.floor(h * y0), Math.floor(w * (x1 - x0)), Math.floor(h * (y1 - y0))).data;
+  };
+  const colourShare = (d) => {
+    let coloured = 0; let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const spread = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+      if (spread > 18) coloured += 1;
+      n += 1;
+    }
+    return coloured / n;
+  };
+  const shot = (extra) => {
+    window.songframe.setConfig({
+      preset: 'NCS Circle',
+      bg: 'generated',
+      particles: 0,
+      dim: 0,
+      primary: '#ec4899',
+      secondary: '#8b5cf6',
+      lyrics: { ...window.songframe.getState().lyrics, enabled: false },
+      effects: { ...allOff, ...extra },
+    });
+    window.songframe.drawAt(1.2);
+    return { art: colourShare(region(0.4, 0.36, 0.6, 0.64)), backdrop: colourShare(region(0.05, 0.6, 0.25, 0.8)) };
+  };
+  return { off: shot({}), mono: shot({ mono: true }), sepia: shot({ sepia: true }) };
+});
+const pct = (v) => Math.round(v * 1000) / 10;
+check(artGrade.mono.art > artGrade.off.art * 0.7, 'a grade leaves the centre image in colour',
+  `art ${pct(artGrade.off.art)}% -> ${pct(artGrade.mono.art)}% mono / ${pct(artGrade.sepia.art)}% sepia`);
+check(artGrade.mono.backdrop < artGrade.off.backdrop * 0.25, 'the same grade still greys the picture behind it',
+  `backdrop ${pct(artGrade.off.backdrop)}% -> ${pct(artGrade.mono.backdrop)}%`);
+
 check(errors.length === 0, 'no console errors', errors.slice(0, 2).join(' | '));
 
 await browser.close();

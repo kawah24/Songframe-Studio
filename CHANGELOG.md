@@ -593,3 +593,19 @@ stock-photo library.
 - Verified: `npm run typecheck` clean, `npm run smoke` PASS, `npm run ui-test`
   PASS with three new checks (monochrome drains the colour, sepia warms the
   frame, hovering an effect does not move the list).
+
+## 1.15.1 — 2026-12-09
+
+- **Fixed: effect grade reached the centre image.** The artwork was drawn
+  before the effect stack, so Monochrome, Sepia, Hue shift, Film grain,
+  Glitch and Pixelate converted or chewed up the cover along with the
+  picture. It is now drawn after `applyEffects()`, so the grade belongs to
+  the backdrop and the visualizer while the cover keeps its own colours and
+  stays sharp.
+- It still honours the controls that belong to it: position, scale, the
+  visualizer opacity, the bass pulse and its own shake.
+- Type, lyrics, the credit and the watermark were already above the stack and
+  are unchanged.
+- Verified: `npm run typecheck` clean, `npm run smoke` PASS, `npm run ui-test`
+  PASS with two new checks (a grade leaves the centre image in colour at
+  67.6 % against 73.7 % ungraded, while the backdrop it grades drops to 0 %).

@@ -83,6 +83,15 @@ export function renderFrame(ctx: CanvasRenderingContext2D, width: number, height
 
   drawBackground(ctx, dw, dh, t, config, assets);
 
+  // The centre image is the user's own artwork, so it is drawn above the
+  // effect stack instead of under it: grades, grain, glitch and pixelation
+  // leave it exactly as it was loaded.
+  const hasCenterArt =
+    config.preset === 'NCS Circle' ||
+    config.preset === 'Hexagon' ||
+    config.preset === 'Orbital' ||
+    config.preset === 'Shockwave';
+
   // --- preset ---
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, config.visualizerOpacity ?? 1));
@@ -142,14 +151,21 @@ export function renderFrame(ctx: CanvasRenderingContext2D, width: number, height
   // The lyrics layout is type-only: particles read as stray dots around the words.
   if (config.preset !== 'Lyrics') drawParticles(ctx, frame, config, dw, dh);
 
-  if (config.preset === 'NCS Circle' || config.preset === 'Hexagon' || config.preset === 'Orbital' || config.preset === 'Shockwave') {
-    drawCenterArt(ctx, pulse, config, assets, frame);
-  }
   ctx.restore();
 
-  // Effects belong to the picture: run them before any type is drawn, so titles,
-  // lyrics and the credit never get pixelated, mirrored or zoomed.
+  // Effects belong to the picture: run them before the artwork and any type is
+  // drawn, so titles, lyrics and the credit never get pixelated, mirrored or
+  // zoomed.
   applyEffects(ctx, width, height, k, config, frame);
+
+  if (hasCenterArt) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, config.visualizerOpacity ?? 1));
+    ctx.translate(cx, cy);
+    if (scale !== 1) ctx.scale(scale, scale);
+    drawCenterArt(ctx, pulse, config, assets, frame);
+    ctx.restore();
+  }
 
   // --- text layers ---
   for (const layer of config.text) {
