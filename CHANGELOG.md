@@ -669,3 +669,22 @@ stock-photo library.
 - No renderer change: the type really was never touched by the stack. The bars,
   the matte order and the opacity control are untouched; only test and version
   move.
+
+## 1.16.3 — 2026-12-09
+
+- **Audited the matte against all fifteen effects and locked the invariant in a
+  test.** With the visualizer hidden, each effect was run over a white backdrop
+  and the bar bands sampled: thirteen leave them at luma 0, which is the proof
+  that the bars really sit over the picture rather than under it.
+- Two effects necessarily touch the matte, and that is the price of drawing the
+  visualizer above it: `zoom` punches the whole composited frame, so a bass hit
+  thins the bars by up to 18 px at 100 % intensity, and `pixelate` blends one
+  block row of picture into each bar edge. `cctv` writes its own REC badge over
+  the bars, as it did before 1.16.
+- Splitting the effects from the matte was considered and rejected: the matte
+  can only stay crisp under a transform if the visualizer is drawn twice, which
+  leaves a seam at the bar edge and a double image whenever the opacity slider
+  makes the bars translucent. One consistent frame beats a crisp edge.
+- New checks: the bars are solid black over the picture, and the picture between
+  them is untouched, so a future reorder of `renderFrame` cannot quietly put the
+  matte back under the backdrop or drop it from the frame.

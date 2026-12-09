@@ -1621,6 +1621,54 @@ const aboveMatte = await page.evaluate(() => {
 check(aboveMatte.lit > 300, 'the visualizer draws above the bars', JSON.stringify(aboveMatte));
 check(aboveMatte.corner < 6, 'the bars still cover the picture', JSON.stringify({ corner: aboveMatte.corner }));
 
+// the matte covers the picture: with the visualizer hidden and plain effects,
+// the bar bands must be pure black and the picture between them bright. This
+// is the guard against drawing the bars before the backdrop, or dropping them
+// from the frame entirely.
+const matteCovers = await page.evaluate(() => {
+  const canvas = document.querySelector('#preview');
+  const ctx = canvas.getContext('2d');
+  const allOff = {
+    shake: false, glitch: false, vhs: false, cctv: false, scanlines: false,
+    chromatic: false, bloom: false, grain: false, pixelate: false, strobe: false,
+    vignette: false, hue: false, letterbox: false, zoom: false, kaleidoscope: false,
+    leak: false, mono: false, sepia: false,
+  };
+  const s = window.songframe.getState();
+  window.songframe.setConfig({
+    preset: 'Minimal',
+    bg: 'generated',
+    particles: 0,
+    dim: 0,
+    visualizerOpacity: 0,
+    primary: '#ffffff',
+    secondary: '#ffffff',
+    text: [],
+    lyrics: { ...s.lyrics, enabled: false },
+    effects: { ...allOff, letterbox: true },
+    amounts: { ...s.amounts, letterbox: 1.5 },
+    fxOpacity: { letterbox: 1 },
+  });
+  window.songframe.drawAt(1.2);
+  const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const luma = (x, y) => { const i = (y * canvas.width + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 3; };
+  const bar = Math.round(canvas.height * 0.165);
+  let bandMax = 0;
+  let pictureMax = 0;
+  for (let y = 0; y < bar - 1; y += 1) for (let x = 0; x < canvas.width; x += 1) {
+    const l = luma(x, y);
+    if (l > bandMax) bandMax = l;
+  }
+  for (let y = bar + 4; y < canvas.height - bar - 4; y += 3) for (let x = 0; x < canvas.width; x += 3) {
+    const l = luma(x, y);
+    if (l > pictureMax) pictureMax = l;
+  }
+  window.songframe.setConfig({ visualizerOpacity: 1 });
+  return { bandMax: Math.round(bandMax), pictureMax: Math.round(pictureMax), bar };
+});
+check(matteCovers.bandMax < 3, 'the bars are solid black over the picture', JSON.stringify(matteCovers));
+check(matteCovers.pictureMax > 40, 'the picture between the bars is untouched', JSON.stringify({ pictureMax: matteCovers.pictureMax }));
+
 check(errors.length === 0, 'no console errors', errors.slice(0, 2).join(' | '));
 
 await browser.close();
