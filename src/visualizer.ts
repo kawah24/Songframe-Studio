@@ -83,6 +83,22 @@ export function renderFrame(ctx: CanvasRenderingContext2D, width: number, height
 
   drawBackground(ctx, dw, dh, t, config, assets);
 
+  // The matte belongs to the picture, not to the interface: it goes on right
+  // after the backdrop and before the visualizer, so the bars crop the frame
+  // without cutting through the spectrum, the particles or the centre image.
+  if (config.effects.letterbox) {
+    const bar = height * Math.min(0.11 * config.amounts.letterbox, 0.45);
+    const alpha = Math.max(0, Math.min(1, config.fxOpacity?.letterbox ?? 1));
+    if (alpha > 0.004) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      // Opacity turns the bars into a scrim: the picture reads through them.
+      ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, width, bar);
+      ctx.fillRect(0, height - bar, width, bar);
+      ctx.setTransform(k, 0, 0, k, width / 2, height / 2);
+    }
+  }
+
   // The centre image is the user's own artwork, so it is drawn above the
   // effect stack instead of under it: grades, grain, glitch and pixelation
   // leave it exactly as it was loaded.
@@ -954,8 +970,8 @@ function applyEffects(
   const rnd = mulberry32(seed * 2654435761);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  // Colour grading heads the stack: scanlines, grain, vignette and letterbox
-  // composite on the graded picture instead of tinting it after the fact.
+  // Colour grading heads the stack: scanlines, grain and vignette composite on
+  // the graded picture instead of tinting it after the fact.
   if (effects.mono) {
     ctx.filter = `grayscale(${amounts.mono.toFixed(3)})`;
     ctx.drawImage(ctx.canvas, 0, 0);
@@ -1153,19 +1169,6 @@ function applyEffects(
       ctx.fillStyle = flare;
       ctx.fillRect(0, 0, width, height);
       ctx.restore();
-    }
-  }
-
-  if (effects.letterbox) {
-    // 11 % per bar at 100 %, so 150 % is 16.5 %. The cap keeps at least half
-    // the picture visible whatever a hand-edited look file asks for.
-    const bar = height * Math.min(0.11 * amounts.letterbox, 0.45);
-    const alpha = Math.max(0, Math.min(1, config.fxOpacity?.letterbox ?? 1));
-    if (alpha > 0.004) {
-      // Opacity turns the bars into a scrim: the picture reads through them.
-      ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`;
-      ctx.fillRect(0, 0, width, bar);
-      ctx.fillRect(0, height - bar, width, bar);
     }
   }
 

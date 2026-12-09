@@ -636,3 +636,18 @@ stock-photo library.
   PASS with four new checks. Measured on the renderer: the top bar reads luma
   36 with opacity 0 %, 17.7 at 50 % and 0 at 100 %, while the middle of the
   frame does not move.
+
+## 1.16.1 — 2026-12-09
+
+- **Fixed: the letterbox cut through the visualizer.** The bars were painted at
+  the end of the effect stack, so a dragged-up spectrum, the particles or the
+  glow around the centre image disappeared into the matte. They are now laid
+  over the backdrop and before anything else, which is what a matte does: it
+  crops the picture, it does not cut the graphics.
+- Order is now backdrop -> bars -> preset, particles -> effect stack -> centre
+  image -> type. The bars are otherwise unchanged: 11 % of the height per bar at
+  100 %, 150 % reaches 16.5 %, and the opacity control still turns them into a
+  scrim.
+- Verified: `npm run typecheck` clean, `npm run smoke` PASS, `npm run ui-test`
+  PASS with two new checks (a spectrum pushed into the bar stays lit, while the
+  corner of the bar is still black).

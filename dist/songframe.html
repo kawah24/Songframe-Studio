@@ -5860,6 +5860,17 @@ If you want to offset all timestamps of a track such that the first one is zero,
     ctx.clearRect(0, 0, width, height);
     ctx.setTransform(k, 0, 0, k, width / 2, height / 2);
     drawBackground(ctx, dw, dh, t, config, assets);
+    if (config.effects.letterbox) {
+      const bar = height * Math.min(0.11 * config.amounts.letterbox, 0.45);
+      const alpha = Math.max(0, Math.min(1, config.fxOpacity?.letterbox ?? 1));
+      if (alpha > 4e-3) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, width, bar);
+        ctx.fillRect(0, height - bar, width, bar);
+        ctx.setTransform(k, 0, 0, k, width / 2, height / 2);
+      }
+    }
     const hasCenterArt = config.preset === "NCS Circle" || config.preset === "Hexagon" || config.preset === "Orbital" || config.preset === "Shockwave";
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, config.visualizerOpacity ?? 1));
@@ -6762,15 +6773,6 @@ If you want to offset all timestamps of a track such that the first one is zero,
         ctx.fillStyle = flare;
         ctx.fillRect(0, 0, width, height);
         ctx.restore();
-      }
-    }
-    if (effects.letterbox) {
-      const bar = height * Math.min(0.11 * amounts.letterbox, 0.45);
-      const alpha = Math.max(0, Math.min(1, config.fxOpacity?.letterbox ?? 1));
-      if (alpha > 4e-3) {
-        ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`;
-        ctx.fillRect(0, 0, width, bar);
-        ctx.fillRect(0, height - bar, width, bar);
       }
     }
     ctx.setTransform(k, 0, 0, k, width / 2, height / 2);

@@ -1561,6 +1561,47 @@ check(boxAlpha.solid < 3 && boxAlpha.half > boxAlpha.clear * 0.3 && boxAlpha.hal
 check(Math.abs(boxAlpha.wired - 0.4) < 0.001 && boxAlpha.label === '40%', 'the opacity slider reaches the config', JSON.stringify({ wired: boxAlpha.wired, label: boxAlpha.label }));
 check(boxAlpha.midShift < 3, 'the bars stay off the middle of the frame', String(boxAlpha.midShift));
 
+// the matte crops the picture, it must not cut through the visualizer
+const aboveMatte = await page.evaluate(() => {
+  const canvas = document.querySelector('#preview');
+  const ctx = canvas.getContext('2d');
+  const allOff = {
+    shake: false, glitch: false, vhs: false, cctv: false, scanlines: false,
+    chromatic: false, bloom: false, grain: false, pixelate: false, strobe: false,
+    vignette: false, hue: false, letterbox: false, zoom: false, kaleidoscope: false,
+    leak: false, mono: false, sepia: false,
+  };
+  window.songframe.setConfig({
+    preset: 'NCS Circle',
+    bg: 'generated',
+    particles: 0,
+    dim: 0,
+    primary: '#ec4899',
+    secondary: '#8b5cf6',
+    posX: 50,
+    posY: 16,
+    text: [],
+    lyrics: { ...window.songframe.getState().lyrics, enabled: false },
+    effects: { ...allOff, letterbox: true },
+    amounts: { ...window.songframe.getState().amounts, letterbox: 1.5 },
+    fxOpacity: { letterbox: 1 },
+  });
+  window.songframe.drawAt(1.2);
+  const d = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const bar = Math.round(canvas.height * 0.165);
+  const luma = (x, y) => { const i = (y * canvas.width + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 3; };
+  let lit = 0;
+  for (let y = 0; y < bar - 2; y += 1) {
+    for (let x = 0; x < canvas.width; x += 1) if (luma(x, y) > 60) lit += 1;
+  }
+  let corner = 0;
+  for (let y = 2; y < 10; y += 1) for (let x = 2; x < 40; x += 1) corner += luma(x, y);
+  corner = Math.round(corner / (8 * 38));
+  return { lit, corner, bar };
+});
+check(aboveMatte.lit > 300, 'the visualizer draws above the bars', JSON.stringify(aboveMatte));
+check(aboveMatte.corner < 6, 'the bars still cover the picture', JSON.stringify({ corner: aboveMatte.corner }));
+
 check(errors.length === 0, 'no console errors', errors.slice(0, 2).join(' | '));
 
 await browser.close();
